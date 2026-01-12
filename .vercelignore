@@ -1,0 +1,16 @@
+# Training data and notebooks
+*.csv
+*.ipynb
+*.zip
+playground-series-s3e2.zip
+Stroke Prediction Using Python.ipynb
+test.csv
+train.csv
+sample_submission.csv
+submission.csv
+
+# Git
+.git
+
+# Logic
+__pycache__
