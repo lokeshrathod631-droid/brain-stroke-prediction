@@ -4,13 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NeuroGuard AI - Advanced Stroke Prediction</title>
+    <title>NeuroGuard AI - Risk Assessment</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-GLhlTQ8iRABdZLl6O3oVMWSktQOp6b7In1Zl3/Jr59b6EGGoI1aFkw7cmDA6j6gD" crossorigin="anonymous">
-    <!-- Font Awesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3004/3004458.png"> <!-- Medical Icon -->
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3004/3004458.png">
 </head>
 
 <body>
@@ -25,139 +24,177 @@
 
     <div class="container py-4">
         <div class="row justify-content-center">
-            <div class="col-lg-8 col-md-10">
-                <div class="glass-card text-center mb-4">
-                    <h1 class="display-5 fw-bold mb-3">AI Stroke Risk Assessment</h1>
-                    <p class="lead text-light opacity-75">
-                        Our advanced AI analyzes 10+ health markers to predict stroke risk with high precision.
-                        <br><small class="text-info fs-6"><i class="fas fa-user-md me-1"></i> Powered by Dr. NeuroGuard
-                            (Gemini Pro)</small>
-                    </p>
+            <div class="col-lg-8">
+                <div class="glass-card mb-4 text-center">
+                    <h2 class="fw-bold mb-2 text-primary-dark">Health Assessment</h2>
+                    <p class="text-muted">Simple questions to check your brain health.</p>
                 </div>
 
                 <div class="glass-card">
-                    <form action="/" method="POST" onsubmit="showLoading()">
+                    <form action="/" method="POST" onsubmit="calculateBMI(); showLoading()">
+                        <!-- Hidden BMI Field (Calculated via JS) -->
+                        <input type="hidden" id="bmi" name="bmi" value="0">
+
+                        <!-- Section 1: About You -->
+                        <h5 class="mb-3 text-primary"><i class="fas fa-user-circle me-2"></i>About You</h5>
+
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Gender</label>
+                                <div class="selection-card-group">
+                                    <label class="selection-card">
+                                        <input type="radio" name="gender" value="Male" required>
+                                        <div class="card-content">
+                                            <i class="fas fa-mars"></i>
+                                            <span>Male</span>
+                                        </div>
+                                    </label>
+                                    <label class="selection-card">
+                                        <input type="radio" name="gender" value="Female">
+                                        <div class="card-content">
+                                            <i class="fas fa-venus"></i>
+                                            <span>Female</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Age</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white border-end-0"><i
+                                            class="fas fa-birthday-cake text-muted"></i></span>
+                                    <input type="number" class="form-control border-start-0 ps-0" id="age" name="age"
+                                        placeholder="e.g. 45" required min="1" max="120">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 2: Body Metrics (Weight/Height -> BMI) -->
+                        <h5 class="mb-3 text-primary"><i class="fas fa-weight me-2"></i>Body Metrics</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <div class="form-floating">
+                                    <input type="number" class="form-control" id="height_cm" placeholder="Height"
+                                        required min="50" max="300" oninput="calculateBMIDisplay()">
+                                    <label>Height (cm)</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-floating">
+                                    <input type="number" class="form-control" id="weight_kg" placeholder="Weight"
+                                        required min="20" max="500" oninput="calculateBMIDisplay()">
+                                    <label>Weight (kg)</label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <small class="text-muted" id="bmi_display">Your BMI: --</small>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label text-muted small fw-bold">Average Sugar Level</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white border-end-0"><i
+                                            class="fas fa-tint text-danger opacity-50"></i></span>
+                                    <input type="number" step="0.01" class="form-control border-start-0 ps-0"
+                                        id="avg_glucose_level" name="avg_glucose_level"
+                                        placeholder="e.g. 100 (Normal is ~90-140)" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 3: Medical History -->
+                        <h5 class="mb-3 text-primary"><i class="fas fa-file-medical me-2"></i>Medical History</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Do you have Hypertension?</label>
+                                <div class="selection-card-group">
+                                    <label class="selection-card">
+                                        <input type="radio" name="hypertension" value="0" checked>
+                                        <div class="card-content">
+                                            <i class="far fa-smile"></i>
+                                            <span>No</span>
+                                        </div>
+                                    </label>
+                                    <label class="selection-card">
+                                        <input type="radio" name="hypertension" value="1">
+                                        <div class="card-content">
+                                            <i class="fas fa-exclamation-circle text-danger"></i>
+                                            <span>Yes</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small fw-bold">Do you have Heart Disease?</label>
+                                <div class="selection-card-group">
+                                    <label class="selection-card">
+                                        <input type="radio" name="heart_disease" value="0" checked>
+                                        <div class="card-content">
+                                            <i class="far fa-heart"></i>
+                                            <span>No</span>
+                                        </div>
+                                    </label>
+                                    <label class="selection-card">
+                                        <input type="radio" name="heart_disease" value="1">
+                                        <div class="card-content">
+                                            <i class="fas fa-heartbeat text-danger"></i>
+                                            <span>Yes</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Toggle for Optional Details (Lifestyle) -->
+                        <h5 class="mb-3 text-primary"><i class="fas fa-coffee me-2"></i>Lifestyle</h5>
                         <div class="row g-3">
-                            <!-- Personal Info Section -->
-                            <div class="col-12 text-light border-bottom border-light border-opacity-25 pb-2 mb-2">
-                                <h5 class="m-0"><i class="fas fa-id-card me-2 text-info"></i>Personal Information</h5>
-                            </div>
-
                             <div class="col-md-6">
-                                <div class="form-floating">
-                                    <input type="number" class="form-control" id="age" name="age" placeholder="Age"
-                                        required min="1" max="120">
-                                    <label for="age">Age (Years)</label>
-                                </div>
+                                <label class="form-label text-muted small fw-bold">Smoking Habits</label>
+                                <select class="form-select" name="smoking_status" required>
+                                    <option value="never smoked">Never Smoked</option>
+                                    <option value="formerly smoked">Used to Smoke</option>
+                                    <option value="smokes">Currently Smoke</option>
+                                    <option value="Unknown">Unknown</option>
+                                </select>
                             </div>
 
+                            <!-- Simplified 'Work' & 'Residence' defaults (Hidden or Simplified) -->
+                            <!-- User said 'Make it simple', so let's put these in a neat row -->
                             <div class="col-md-6">
-                                <div class="form-floating">
-                                    <select class="form-select" id="gender" name="gender" required>
-                                        <option value="" disabled selected>Select Gender</option>
-                                        <option value="Male">Male</option>
-                                        <option value="Female">Female</option>
-                                    </select>
-                                    <label for="gender">Gender</label>
-                                </div>
+                                <label class="form-label text-muted small fw-bold">Work Type</label>
+                                <select class="form-select" name="work_type" required>
+                                    <option value="Private">Private Company</option>
+                                    <option value="Self-employed">Self Employed</option>
+                                    <option value="Government job">Government</option>
+                                    <option value="Children">Student/Child</option>
+                                    <option value="Never Worked">Never Worked</option>
+                                </select>
                             </div>
 
-                            <!-- Health Metrics Section -->
-                            <div class="col-12 text-light border-bottom border-light border-opacity-25 pb-2 mb-2 mt-4">
-                                <h5 class="m-0"><i class="fas fa-heartbeat me-2 text-primary"></i>Health Metrics</h5>
+                            <div class="col-6">
+                                <label class="form-label text-muted small fw-bold">Marital Status</label>
+                                <select class="form-select" name="ever_married" required>
+                                    <option value="Yes">Married / Was Married</option>
+                                    <option value="No">Single / Never Married</option>
+                                </select>
                             </div>
 
-                            <div class="col-md-6">
-                                <div class="form-floating">
-                                    <input type="number" step="0.01" class="form-control" id="avg_glucose_level"
-                                        name="avg_glucose_level" placeholder="Glucose Level" required>
-                                    <label for="avg_glucose_level">Avg Glucose Level (mg/dL)</label>
-                                </div>
+                            <div class="col-6">
+                                <label class="form-label text-muted small fw-bold">Location</label>
+                                <select class="form-select" name="residence_type" required>
+                                    <option value="Urban">City (Urban)</option>
+                                    <option value="Rural">Countryside (Rural)</option>
+                                </select>
                             </div>
+                        </div>
 
-                            <div class="col-md-6">
-                                <div class="form-floating">
-                                    <input type="number" step="0.1" class="form-control" id="bmi" name="bmi"
-                                        placeholder="BMI" required>
-                                    <label for="bmi">BMI (Body Mass Index)</label>
-                                </div>
-                            </div>
 
-                            <div class="col-md-6">
-                                <div class="form-floating">
-                                    <select class="form-select" id="hypertension" name="hypertension" required>
-                                        <option value="0">No</option>
-                                        <option value="1">Yes</option>
-                                    </select>
-                                    <label for="hypertension">Hypertension</label>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-floating">
-                                    <select class="form-select" id="heart_disease" name="heart_disease" required>
-                                        <option value="0">No</option>
-                                        <option value="1">Yes</option>
-                                    </select>
-                                    <label for="heart_disease">Heart Disease</label>
-                                </div>
-                            </div>
-
-                            <!-- Lifestyle Section -->
-                            <div class="col-12 text-light border-bottom border-light border-opacity-25 pb-2 mb-2 mt-4">
-                                <h5 class="m-0"><i class="fas fa-home me-2 text-success"></i>Lifestyle & History</h5>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-floating">
-                                    <select class="form-select" id="ever_married" name="ever_married" required>
-                                        <option value="Yes">Yes</option>
-                                        <option value="No">No</option>
-                                    </select>
-                                    <label for="ever_married">Ever Married</label>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-floating">
-                                    <select class="form-select" id="work_type" name="work_type" required>
-                                        <option value="Private">Private</option>
-                                        <option value="Self-employed">Self-employed</option>
-                                        <option value="Government job">Govt Job</option>
-                                        <option value="Children">Children</option>
-                                        <option value="Never Worked">Never Worked</option>
-                                    </select>
-                                    <label for="work_type">Work Type</label>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-floating">
-                                    <select class="form-select" id="residence_type" name="residence_type" required>
-                                        <option value="Urban">Urban</option>
-                                        <option value="Rural">Rural</option>
-                                    </select>
-                                    <label for="residence_type">Residence Type</label>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-floating">
-                                    <select class="form-select" id="smoking_status" name="smoking_status" required>
-                                        <option value="formerly smoked">Formerly Smoked</option>
-                                        <option value="never smoked">Never Smoked</option>
-                                        <option value="smokes">Smokes</option>
-                                        <option value="Unknown">Unknown</option>
-                                    </select>
-                                    <label for="smoking_status">Smoking Status</label>
-                                </div>
-                            </div>
-
-                            <div class="col-12 mt-4">
-                                <button type="submit" id="submitBtn" class="btn btn-primary w-100 py-3 fs-5">
-                                    <i class="fas fa-stethoscope me-2"></i>Analyze Risk Now
-                                </button>
-                            </div>
+                        <div class="mt-5">
+                            <button type="submit" id="submitBtn" class="btn btn-primary w-100 py-3 fs-5 shadow-sm">
+                                <i class="fas fa-magic me-2"></i>Analyze My Health
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -167,10 +204,38 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        function calculateBMI() {
+            const h = parseFloat(document.getElementById('height_cm').value) / 100; // convert to m
+            const w = parseFloat(document.getElementById('weight_kg').value);
+            if (h > 0 && w > 0) {
+                const bmi = w / (h * h);
+                document.getElementById('bmi').value = bmi.toFixed(2);
+            } else {
+                // If user skips or errors, set a default average (safe-guard)
+                document.getElementById('bmi').value = 25.0;
+            }
+        }
+
+        function calculateBMIDisplay() {
+            const h = parseFloat(document.getElementById('height_cm').value) / 100;
+            const w = parseFloat(document.getElementById('weight_kg').value);
+            const display = document.getElementById('bmi_display');
+            if (h > 0 && w > 0) {
+                const bmi = w / (h * h);
+                display.innerText = `Your BMI: ${bmi.toFixed(1)}`;
+                if (bmi > 25) display.className = "text-warning small fw-bold";
+                else if (bmi < 18.5) display.className = "text-warning small fw-bold";
+                else display.className = "text-success small fw-bold";
+            } else {
+                display.innerText = "Your BMI: --";
+                display.className = "text-muted small";
+            }
+        }
+
         function showLoading() {
             const btn = document.getElementById('submitBtn');
             btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Analyzing Data...';
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Consulting Dr. NeuroGuard...';
             btn.classList.add('btn-loading');
         }
     </script>
