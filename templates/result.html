@@ -54,23 +54,61 @@
 
                 <!-- Right: AI Advice -->
                 <div class="col-lg-7">
-                    <div class="ai-report-box">
-                        <h4 class="mb-3 text-info"><i class="fas fa-user-md me-2"></i>Dr. NeuroGuard's Analysis</h4>
-                        <div style="white-space: pre-line; color: #e0f7fa;">
-                            {{ advice }}
+                    <div class="ai-report-box mb-4">
+                        <h4 class="mb-3 text-info border-bottom pb-2"><i class="fas fa-user-md me-2"></i>Dr. NeuroGuard
+                            Analysis</h4>
+                        <div class="report-content" style="color: #333; line-height: 1.6;">
+                            <!-- AI Content Injected Here -->
+                            {{ advice|safe }}
                         </div>
                     </div>
 
-                    <div class="mt-4 d-flex gap-3">
-                        <a href="/" class="btn btn-outline-light px-4"><i class="fas fa-arrow-left me-2"></i>New
-                            Patient</a>
+                    <!-- Action Buttons (Hidden when printing) -->
+                    <div class="d-print-none d-flex flex-wrap gap-3">
+                        <a href="/" class="btn btn-outline-secondary px-4"><i class="fas fa-arrow-left me-2"></i>New
+                            Test</a>
                         <button onclick="window.print()" class="btn btn-primary px-4"><i
-                                class="fas fa-print me-2"></i>Print Report</button>
+                                class="fas fa-print me-2"></i>Save/Print Medical Report</button>
+                        <button onclick="findDoctor()" class="btn btn-success px-4"><i
+                                class="fas fa-map-marker-alt me-2"></i>Find Neurologists Near Me</button>
+                    </div>
+
+                    <!-- Government / Official Resources (Always Visible) -->
+                    <div class="mt-4 pt-3 border-top">
+                        <h6 class="text-muted mb-2"><i class="fas fa-building me-2"></i>Official Health Resources</h6>
+                        <ul class="list-unstyled small text-muted">
+                            <li><a href="https://www.mohfw.gov.in/" target="_blank"
+                                    class="text-decoration-none text-info">Ministry of Health (India)</a></li>
+                            <li><a href="https://www.who.int/health-topics/stroke" target="_blank"
+                                    class="text-decoration-none text-info">WHO - Stroke Prevention</a></li>
+                        </ul>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Hidden Map Container (Opens in new tab, but logic is here) -->
+    <script>
+        function findDoctor() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(showPosition, showError);
+            } else {
+                alert("Geolocation is not supported by this browser.");
+                window.open("https://www.google.com/maps/search/neurologists+near+me", "_blank");
+            }
+        }
+
+        function showPosition(position) {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            window.open(`https://www.google.com/maps/search/neurologists+gov+hospital/@${lat},${lon},13z`, "_blank");
+        }
+
+        function showError(error) {
+            window.open("https://www.google.com/maps/search/neurologists+near+me", "_blank");
+        }
+    </script>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>

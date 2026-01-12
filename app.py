@@ -46,15 +46,27 @@ def generate_health_advice(data, prediction_result):
         return "AI Health Report unavailable. Please configure the API Key."
     
     try:
-        # Construct primitive prompt
+        # Construct detailed medical prompt
         prompt_text = f"""
-        Act as a professional neurologist.
-        Patient Data: Age {data['age']}, BMI {data['bmi']}, Glucose {data['avg_glucose_level']}, 
-        Hypertension {'Yes' if data['hypertension'] else 'No'}, Heart Disease {'Yes' if data['heart_disease'] else 'No'}, 
-        Smoking {data['smoking_status']}.
-        Prediction: {prediction_result} to have a stroke.
-        Write a concise (3-4 bullet points) personalized health recommendation. 
-        Focus on specific actions. Do not mention you are an AI.
+        Act as a senior neurologist (Dr. NeuroGuard).
+        Patient Data: 
+        - Age: {data['age']}
+        - BMI: {data['bmi']}
+        - Glucose: {data['avg_glucose_level']}
+        - Hypertension: {'Yes' if data['hypertension'] else 'No'}
+        - Heart Disease: {'Yes' if data['heart_disease'] else 'No'}
+        - Smoking: {data['smoking_status']}
+        
+        Prediction: The patient is {prediction_result} to have a stroke.
+        
+        Task: Provide a structured medical report in valid HTML format (no markdown, just tags like <b>, <ul>, <li>, <p>).
+        Structure:
+        1. <b>Risk Analysis:</b> Explain why (based on their data).
+        2. <b>Symptoms to Watch:</b> List 3 key warning signs.
+        3. <b>Immediate Actions/Cure:</b> 3 lifestyle changes or treatments.
+        4. <b>Recommended Specialist:</b> Which doctor to see (likely Neurologist).
+        
+        Keep it professional, empathetic, but concise.
         """
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GEMINI_API_KEY}"
