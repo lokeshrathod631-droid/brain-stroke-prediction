@@ -14,8 +14,18 @@ app = Flask(__name__)
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 if GEMINI_API_KEY:
     genai.configure(api_key=GEMINI_API_KEY)
-else:
-    print("Warning: GEMINI_API_KEY not found. AI features will be limited.")
+
+# Configure Supabase Code
+from supabase import create_client, Client
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+supabase: Client = None
+
+if SUPABASE_URL and SUPABASE_KEY:
+    try:
+        supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+    except Exception as e:
+        print(f"Supabase connection error: {e}")
 
 # Load the model
 stroke_model = joblib.load("model.joblib")
@@ -56,6 +66,31 @@ def generate_health_advice(data, prediction_result):
         return response.text
     except Exception as e:
         return "AI Service is temporarily busy. Please focus on standard medical advice."
+
+def save_to_database(data, prediction, advice):
+    if not supabase:
+        return
+    
+    try:
+        # Prepare data for insertion (match columns to schema)
+        db_data = {
+            "gender": data['gender'],
+            "age": data['age'],
+            "hypertension": data['hypertension'],
+            "heart_disease": data['heart_disease'],
+            "ever_married": data['ever_married'],
+            "work_type": data['work_type'],
+            "residence_type": data['Residence_type'],
+            "avg_glucose_level": data['avg_glucose_level'],
+            "bmi": data['bmi'],
+            "smoking_status": data['smoking_status'],
+            "prediction_result": prediction,
+            "ai_advice": advice
+        }
+        supabase.table("patients").insert(db_data).execute()
+        print("Data saved to Supabase.")
+    except Exception as e:
+        print(f"Failed to save to database: {e}")
 
 @app.route("/", methods=["GET", "POST"])
 def index():
@@ -99,6 +134,9 @@ def index():
         
         # Generate AI Advice
         ai_advice = generate_health_advice(single_input, result)
+        
+        # Save to Database
+        save_to_database(single_input, result, ai_advice)
         
         return render_template("result.html", result=result, data=single_input, advice=ai_advice)
 
