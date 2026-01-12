@@ -1,123 +1,160 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
-
 :root {
-    --primary-color: #4facfe;
-    --secondary-color: #00f2fe;
+    /* Premium Medical Palette */
+    --primary-color: #0047AB; /* Deep Medical Blue */
+    --secondary-color: #00B4D8; /* Cyan/Tech Blue */
+    --accent-color: #48CAE4; /* Light Cyan */
+    --success-color: #00CC66;
+    --danger-color: #FF4D4D;
+    
+    /* Neumorphism & Glassmorphism */
     --glass-bg: rgba(255, 255, 255, 0.1);
     --glass-border: rgba(255, 255, 255, 0.2);
-    --text-color: #ffffff;
-    --dark-bg: #1a1a2e;
+    --glass-shadow: 0 8px 32px 0 rgba(0, 71, 171, 0.3);
+    
+    /* Typography */
+    --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
 body {
-    font-family: 'Poppins', sans-serif;
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-    color: var(--text-color);
+    background: linear-gradient(135deg, #020024 0%, #0047AB 50%, #00d4ff 100%);
+    background-attachment: fixed; /* Parallax effect */
+    font-family: var(--font-main);
+    color: white;
     min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
     margin: 0;
-    padding: 20px;
+    overflow-x: hidden;
 }
 
-.glass-container {
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-glow {
+    0% { box-shadow: 0 0 0 0 rgba(0, 180, 216, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(0, 180, 216, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(0, 180, 216, 0); }
+}
+
+/* Common Components */
+.navbar-brand {
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: white !important;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logo-icon {
+    height: 40px;
+    width: auto;
+    filter: drop-shadow(0 0 5px rgba(255,255,255,0.5));
+}
+
+.glass-card {
     background: var(--glass-bg);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--glass-border);
     border-radius: 20px;
-    padding: 40px;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-    max-width: 900px;
-    width: 100%;
-    margin: auto;
+    padding: 2rem;
+    box-shadow: var(--glass-shadow);
+    animation: fadeIn 0.8s ease-out;
 }
 
-h2 {
-    font-weight: 700;
-    background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: 0 0 20px rgba(79, 172, 254, 0.3);
-}
-
-.form-label,
-label {
-    color: #e0e0e0;
-    font-weight: 500;
-}
-
-.form-control,
-.form-select {
+/* Form Styles */
+.form-floating > .form-control,
+.form-floating > .form-select {
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #fff;
-    border-radius: 10px;
-    padding: 12px;
+    color: white;
+    border-radius: 12px;
+}
+
+.form-floating > label {
+    color: rgba(255, 255, 255, 0.7);
 }
 
 .form-control:focus,
 .form-select:focus {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 0.25rem rgba(79, 172, 254, 0.25);
-    color: #fff;
+    background: rgba(255, 255, 255, 0.15);
+    border-color: var(--secondary-color);
+    box-shadow: 0 0 15px rgba(0, 180, 216, 0.3);
+    color: white;
 }
 
-.form-floating>label {
-    color: #aaa;
-}
-
-.form-floating>.form-control:focus~label,
-.form-floating>.form-control:not(:placeholder-shown)~label,
-.form-floating>.form-select~label {
-    opacity: .65;
-    transform: scale(.85) translateY(-.5rem) translateX(.15rem);
-    color: var(--primary-color);
-}
-
+/* Buttons */
 .btn-primary {
-    background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+    background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
     border: none;
     border-radius: 50px;
     padding: 12px 30px;
     font-weight: 600;
-    letter-spacing: 1px;
-    text-transform: uppercase;
+    letter-spacing: 0.5px;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(0, 242, 254, 0.3);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
 
 .btn-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0, 242, 254, 0.4);
-    background: linear-gradient(to right, var(--secondary-color), var(--primary-color));
+    box-shadow: 0 6px 20px rgba(0, 180, 216, 0.4);
+    background: linear-gradient(45deg, var(--secondary-color), var(--primary-color));
 }
 
-.alert-info {
-    background: rgba(79, 172, 254, 0.1);
-    border: 1px solid var(--primary-color);
-    color: #fff;
-    border-radius: 15px;
+.btn-loading {
+    position: relative;
+    pointer-events: none;
+    opacity: 0.8;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-    width: 8px;
+/* Report Styles */
+.report-header {
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
 }
 
-::-webkit-scrollbar-track {
-    background: #1a1a2e;
+.risk-badge {
+    font-size: 1.2rem;
+    padding: 10px 25px;
+    border-radius: 50px;
+    font-weight: bold;
 }
 
-::-webkit-scrollbar-thumb {
-    background: #4facfe;
-    border-radius: 4px;
+.risk-high {
+    background: rgba(255, 77, 77, 0.2);
+    border: 1px solid var(--danger-color);
+    color: #ffcccc;
+    animation: pulse-glow 2s infinite;
 }
 
-option {
-    background-color: #1a1a2e;
-    color: white;
+.risk-low {
+    background: rgba(0, 204, 102, 0.2);
+    border: 1px solid var(--success-color);
+    color: #ccffdd;
+}
+
+.ai-report-box {
+    background: rgba(0, 71, 171, 0.2);
+    border-left: 4px solid var(--accent-color);
+    border-radius: 8px;
+    padding: 1.5rem;
+    line-height: 1.6;
+    font-size: 1.05rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.ai-report-box::before {
+    content: '"';
+    position: absolute;
+    top: -10px;
+    right: 10px;
+    font-size: 5rem;
+    opacity: 0.1;
+    font-family: serif;
 }
