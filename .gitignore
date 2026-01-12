@@ -34,3 +34,5 @@ ENV/
 
 # Brain Stroke Prediction specific
 submission.csv
+
+.env

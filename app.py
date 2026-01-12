@@ -2,7 +2,20 @@ from flask import Flask, render_template, request
 import pandas as pd
 import joblib
 
+import os
+import google.generativeai as genai
+from dotenv import load_dotenv
+
+load_dotenv()
+
 app = Flask(__name__)
+
+# Configure Gemini AI
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
+else:
+    print("Warning: GEMINI_API_KEY not found. AI features will be limited.")
 
 # Load the model
 stroke_model = joblib.load("model.joblib")
@@ -17,6 +30,32 @@ def predict_input(single_input):
     prediction = stroke_model['model'].predict(X)
     return prediction
 
+def generate_health_advice(data, prediction_result):
+    if not GEMINI_API_KEY:
+        return "AI Health Report unavailable. Please configure the API Key."
+    
+    try:
+        model = genai.GenerativeModel('gemini-pro')
+        prompt = f"""
+        Act as a professional neurologist and health consultant.
+        Patient Data:
+        - Age: {data['age']}
+        - BMI: {data['bmi']}
+        - Glucose: {data['avg_glucose_level']}
+        - Hypertension: {'Yes' if data['hypertension'] else 'No'}
+        - Heart Disease: {'Yes' if data['heart_disease'] else 'No'}
+        - Smoking: {data['smoking_status']}
+        
+        Prediction: The patient is {prediction_result} to have a stroke.
+        
+        Task: Write a concise (3-4 bullet points) personalized health recommendation. 
+        Focus on specific actions they should take to lower their risk. 
+        Be encouraging but serious. Do not mention that you are an AI.
+        """
+        response = model.generate_content(prompt)
+        return response.text
+    except Exception as e:
+        return "AI Service is temporarily busy. Please focus on standard medical advice."
 
 @app.route("/", methods=["GET", "POST"])
 def index():
@@ -54,10 +93,14 @@ def index():
             "smoking_status": smoking_status,
         }
 
-        # Predict and redirect to result page
+        # Predict
         prediction = predict_input(single_input)
         result = "Likely" if prediction[0] == 1 else "Not Likely"
-        return render_template("result.html", result=result)
+        
+        # Generate AI Advice
+        ai_advice = generate_health_advice(single_input, result)
+        
+        return render_template("result.html", result=result, data=single_input, advice=ai_advice)
 
     return render_template("index.html")
 

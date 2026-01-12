@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NeuroGuard AI - Result</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3063/3063176.png" type="image/x-icon">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <style>
         .result-card {
@@ -50,12 +51,110 @@
             </div>
         </div>
 
+        <!-- Health Analysis Chart -->
+        <div class="result-card mt-4">
+            <h5 class="text-light mb-3">Health Metrics Analysis</h5>
+            <!-- Passing data via data-attributes to avoid Lint errors in JS -->
+            <canvas id="healthChart" data-age="{{ data.age }}" data-bmi="{{ data.bmi }}"
+                data-glucose="{{ data.avg_glucose_level }}" data-hypertension="{{ data.hypertension }}"
+                data-heart="{{ data.heart_disease }}" data-smoking="{{ data.smoking_status }}"
+                data-work="{{ data.work_type }}"></canvas>
+        </div>
+
+        <!-- Dr. AI Report -->
+        <div class="result-card mt-4"
+            style="background: rgba(45, 212, 191, 0.1); border: 1px solid rgba(45, 212, 191, 0.3);">
+            <div class="d-flex align-items-center mb-3">
+                <h5 class="text-light m-0">🤖 Dr. NeuroGuard Report</h5>
+            </div>
+            <div class="text-light opacity-90" style="white-space: pre-line; line-height: 1.6;">
+                {{ advice }}
+            </div>
+        </div>
+
         <div class="mt-5">
             <a href="/" class="btn btn-primary px-5">Analyze Another Patient</a>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const canvas = document.getElementById('healthChart');
+            const data = canvas.dataset;
+            const ctx = canvas.getContext('2d');
+
+            // Parse values from data attributes
+            const userAge = parseFloat(data.age);
+            const userBMI = parseFloat(data.bmi);
+            const userGlucose = parseFloat(data.glucose);
+            const hypertension = parseInt(data.hypertension);
+            const heartDisease = parseInt(data.heart);
+            const smokingStatus = data.smoking;
+            const workType = data.work;
+
+            // Calculate scores for categorical data
+            let smokingScore = 0;
+            if (smokingStatus === 'smokes') smokingScore = 40;
+            else if (smokingStatus === 'formerly smoked') smokingScore = 20;
+
+            let stressScore = 15; // Default
+            if (workType === 'Private' || workType === 'Self-employed') stressScore = 30;
+
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Age', 'BMI', 'Glucose', 'Hypertension', 'Heart Disease', 'Smoker', 'Work Stress'],
+                    datasets: [{
+                        label: 'Patient Metrics',
+                        data: [
+                            userAge,
+                            userBMI,
+                            userGlucose / 2.5,
+                            hypertension * 50,
+                            heartDisease * 50,
+                            smokingScore,
+                            stressScore
+                        ],
+                        fill: true,
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        borderColor: 'rgb(54, 162, 235)',
+                        pointBackgroundColor: 'rgb(54, 162, 235)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(54, 162, 235)'
+                    }, {
+                        label: 'Healthy Thresholds (Ref)',
+                        data: [60, 25, 140 / 2.5, 0, 0, 0, 15],
+                        fill: true,
+                        backgroundColor: 'rgba(76, 209, 55, 0.2)',
+                        borderColor: 'rgb(76, 209, 55)',
+                        pointBackgroundColor: 'rgb(76, 209, 55)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(76, 209, 55)'
+                    }]
+                },
+                options: {
+                    elements: {
+                        line: { borderWidth: 3 }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(255, 255, 255, 0.2)' },
+                            grid: { color: 'rgba(255, 255, 255, 0.2)' },
+                            pointLabels: { color: 'white', font: { size: 14 } },
+                            ticks: { backdropColor: 'transparent', color: 'transparent' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: 'white' } }
+                    }
+                }
+            });
+        });
+    </script>
 </body>
 
 </html>
