@@ -46,6 +46,16 @@ The model works on a dataset containing the following attributes:
    Open your web browser and go to:
    `http://127.0.0.1:5000`
 
+## Deployment on Vercel
+
+This project is configured for deployment on Vercel.
+
+1.  **Push to GitHub**: Ensure your project is pushed to a GitHub repository.
+2.  **Login to Vercel**: Go to [vercel.com](https://vercel.com) and login with GitHub.
+3.  **Import Project**: Click "Add New..." -> "Project" and select your repository.
+4.  **Deploy**: Vercel will detect the `vercel.json` configuration automatically. Click "Deploy".
+    *   *Note*: If the build fails due to missing dependencies, check the "Logs" tab on Vercel.
+
 ## Project Structure
 - `app.py`: Main Flask application file.
 - `model.joblib`: Pre-trained machine learning model.
