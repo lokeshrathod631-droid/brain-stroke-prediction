@@ -1,4 +1,4 @@
-# Brain Stroke Prediction
+# NeuroGuard AI
 
 A machine learning web application to predict the likelihood of a brain stroke based on user input parameters.
 
