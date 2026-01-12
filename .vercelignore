@@ -14,3 +14,8 @@ submission.csv
 
 # Logic
 __pycache__
+
+# Virtual Envs
+venv/
+env/
+.env

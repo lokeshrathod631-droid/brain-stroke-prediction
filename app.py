@@ -3,17 +3,15 @@ import pandas as pd
 import joblib
 
 import os
-import google.generativeai as genai
+# import google.generativeai as genai  <-- Removed to save space
 from dotenv import load_dotenv
 
 load_dotenv()
 
 app = Flask(__name__)
 
-# Configure Gemini AI
+# Configure Gemini AI (REST API Mode to save space)
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
 
 # Configure Supabase Code
 from supabase import create_client, Client
@@ -40,31 +38,44 @@ def predict_input(single_input):
     prediction = stroke_model['model'].predict(X)
     return prediction
 
+import requests
+import json
+
 def generate_health_advice(data, prediction_result):
     if not GEMINI_API_KEY:
         return "AI Health Report unavailable. Please configure the API Key."
     
     try:
-        model = genai.GenerativeModel('gemini-pro')
-        prompt = f"""
-        Act as a professional neurologist and health consultant.
-        Patient Data:
-        - Age: {data['age']}
-        - BMI: {data['bmi']}
-        - Glucose: {data['avg_glucose_level']}
-        - Hypertension: {'Yes' if data['hypertension'] else 'No'}
-        - Heart Disease: {'Yes' if data['heart_disease'] else 'No'}
-        - Smoking: {data['smoking_status']}
-        
-        Prediction: The patient is {prediction_result} to have a stroke.
-        
-        Task: Write a concise (3-4 bullet points) personalized health recommendation. 
-        Focus on specific actions they should take to lower their risk. 
-        Be encouraging but serious. Do not mention that you are an AI.
+        # Construct primitive prompt
+        prompt_text = f"""
+        Act as a professional neurologist.
+        Patient Data: Age {data['age']}, BMI {data['bmi']}, Glucose {data['avg_glucose_level']}, 
+        Hypertension {'Yes' if data['hypertension'] else 'No'}, Heart Disease {'Yes' if data['heart_disease'] else 'No'}, 
+        Smoking {data['smoking_status']}.
+        Prediction: {prediction_result} to have a stroke.
+        Write a concise (3-4 bullet points) personalized health recommendation. 
+        Focus on specific actions. Do not mention you are an AI.
         """
-        response = model.generate_content(prompt)
-        return response.text
+
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GEMINI_API_KEY}"
+        headers = {'Content-Type': 'application/json'}
+        payload = {
+            "contents": [{
+                "parts": [{"text": prompt_text}]
+            }]
+        }
+
+        response = requests.post(url, headers=headers, json=payload)
+        
+        if response.status_code == 200:
+            result = response.json()
+            return result['candidates'][0]['content']['parts'][0]['text']
+        else:
+            print(f"Gemini API Error: {response.text}")
+            return "AI Advice strictly unavailable due to connection issues."
+            
     except Exception as e:
+        print(f"AI Error: {e}")
         return "AI Service is temporarily busy. Please focus on standard medical advice."
 
 def save_to_database(data, prediction, advice):
