@@ -5,5 +5,11 @@ scikit-learn
 numpy
 python-dotenv
 supabase
+joblib
+scikit-learn
+numpy
+python-dotenv
+supabase
 requests
+gunicorn
 
