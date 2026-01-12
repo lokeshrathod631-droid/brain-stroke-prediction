@@ -81,11 +81,11 @@
             const ctx = canvas.getContext('2d');
 
             // Parse values
-            const userAge = parseFloat(data.age);
-            const userBMI = parseFloat(data.bmi);
-            const userGlucose = parseFloat(data.glucose);
-            const hypertension = parseInt(data.hypertension);
-            const heartDisease = parseInt(data.heart);
+            const userAge = parseFloat(data.age) || 0;
+            const userBMI = parseFloat(data.bmi) || 0;
+            const userGlucose = parseFloat(data.glucose) || 0;
+            const hypertension = parseInt(data.hypertension) || 0;
+            const heartDisease = parseInt(data.heart) || 0;
             // Simple mapping logic for visuals
             let smokingScore = (data.smoking === 'smokes') ? 40 : (data.smoking === 'formerly smoked' ? 20 : 0);
             let stressScore = (data.work === 'Private' || data.work === 'Self-employed') ? 30 : 15;

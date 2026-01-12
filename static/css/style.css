@@ -1,25 +1,36 @@
 :root {
-    /* Premium Medical Palette */
-    --primary-color: #0047AB; /* Deep Medical Blue */
-    --secondary-color: #00B4D8; /* Cyan/Tech Blue */
-    --accent-color: #48CAE4; /* Light Cyan */
-    --success-color: #00CC66;
-    --danger-color: #FF4D4D;
-    
-    /* Neumorphism & Glassmorphism */
-    --glass-bg: rgba(255, 255, 255, 0.1);
-    --glass-border: rgba(255, 255, 255, 0.2);
-    --glass-shadow: 0 8px 32px 0 rgba(0, 71, 171, 0.3);
-    
+    /* "Sky & White" Medical Palette */
+    --primary-color: #00B4D8;
+    /* Sky Blue */
+    --primary-dark: #0077B6;
+    /* Darker Blue for text/hover */
+    --secondary-color: #CAF0F8;
+    /* Very Light Blue */
+    --accent-color: #90E0EF;
+    /* Cyan Tint */
+    --success-color: #48BB78;
+    --danger-color: #F56565;
+
+    /* Light Glassmorphism */
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    /* White glass */
+    --glass-border: rgba(255, 255, 255, 0.8);
+    --glass-shadow: 0 8px 32px 0 rgba(0, 119, 182, 0.15);
+    /* Blue shadow */
+    --text-main: #023E8A;
+    /* Deep Blue Text */
+    --text-muted: #5F85DB;
+
     /* Typography */
     --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
 body {
-    background: linear-gradient(135deg, #020024 0%, #0047AB 50%, #00d4ff 100%);
-    background-attachment: fixed; /* Parallax effect */
+    background: linear-gradient(135deg, #E0F7FA 0%, #CAF0F8 100%);
+    /* Light background */
+    background-attachment: fixed;
     font-family: var(--font-main);
-    color: white;
+    color: var(--text-main);
     min-height: 100vh;
     margin: 0;
     overflow-x: hidden;
@@ -27,21 +38,22 @@ body {
 
 /* Animations */
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-}
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
 
-@keyframes pulse-glow {
-    0% { box-shadow: 0 0 0 0 rgba(0, 180, 216, 0.4); }
-    70% { box-shadow: 0 0 0 10px rgba(0, 180, 216, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(0, 180, 216, 0); }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Common Components */
 .navbar-brand {
     font-weight: 700;
     font-size: 1.5rem;
-    color: white !important;
+    color: var(--primary-dark) !important;
     text-transform: uppercase;
     letter-spacing: 1px;
     display: flex;
@@ -49,16 +61,20 @@ body {
     gap: 10px;
 }
 
+/* Logo Check: If logo is white, we need to invert it or put it in a dark box. 
+   Assuming the previous logo was "Medical Blue" it should show up on white. 
+   If it had white elements, they might be lost. 
+   We add a slight drop shadow to ensure visibility. */
 .logo-icon {
-    height: 40px;
+    height: 45px;
     width: auto;
-    filter: drop-shadow(0 0 5px rgba(255,255,255,0.5));
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
 }
 
 .glass-card {
     background: var(--glass-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     border: 1px solid var(--glass-border);
     border-radius: 20px;
     padding: 2rem;
@@ -67,42 +83,43 @@ body {
 }
 
 /* Form Styles */
-.form-floating > .form-control,
-.form-floating > .form-select {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: white;
+.form-floating>.form-control,
+.form-floating>.form-select {
+    background: rgba(255, 255, 255, 0.8);
+    border: 2px solid rgba(0, 180, 216, 0.2);
+    color: var(--text-main);
     border-radius: 12px;
 }
 
-.form-floating > label {
-    color: rgba(255, 255, 255, 0.7);
+.form-floating>label {
+    color: var(--text-muted);
 }
 
 .form-control:focus,
 .form-select:focus {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: var(--secondary-color);
-    box-shadow: 0 0 15px rgba(0, 180, 216, 0.3);
-    color: white;
+    background: white;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 15px rgba(0, 180, 216, 0.2);
+    color: var(--text-main);
 }
 
 /* Buttons */
 .btn-primary {
-    background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+    background: linear-gradient(45deg, var(--primary-color), var(--primary-dark));
     border: none;
     border-radius: 50px;
     padding: 12px 30px;
     font-weight: 600;
     letter-spacing: 0.5px;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 4px 15px rgba(0, 119, 182, 0.2);
+    color: white;
 }
 
 .btn-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0, 180, 216, 0.4);
-    background: linear-gradient(45deg, var(--secondary-color), var(--primary-color));
+    box-shadow: 0 6px 20px rgba(0, 119, 182, 0.3);
+    background: linear-gradient(45deg, var(--primary-dark), var(--primary-color));
 }
 
 .btn-loading {
@@ -113,7 +130,7 @@ body {
 
 /* Report Styles */
 .report-header {
-    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 2px solid rgba(0, 119, 182, 0.1);
     padding-bottom: 1rem;
     margin-bottom: 1.5rem;
 }
@@ -126,27 +143,30 @@ body {
 }
 
 .risk-high {
-    background: rgba(255, 77, 77, 0.2);
+    background: rgba(245, 101, 101, 0.1);
     border: 1px solid var(--danger-color);
-    color: #ffcccc;
+    color: var(--danger-color);
     animation: pulse-glow 2s infinite;
 }
 
 .risk-low {
-    background: rgba(0, 204, 102, 0.2);
+    background: rgba(72, 187, 120, 0.1);
     border: 1px solid var(--success-color);
-    color: #ccffdd;
+    color: var(--success-color);
 }
 
 .ai-report-box {
-    background: rgba(0, 71, 171, 0.2);
-    border-left: 4px solid var(--accent-color);
-    border-radius: 8px;
+    background: white;
+    border-left: 5px solid var(--primary-color);
+    border-radius: 12px;
     padding: 1.5rem;
-    line-height: 1.6;
+    line-height: 1.7;
     font-size: 1.05rem;
     position: relative;
     overflow: hidden;
+    color: #444;
+    /* Darker text for readability */
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
 }
 
 .ai-report-box::before {
@@ -155,6 +175,24 @@ body {
     top: -10px;
     right: 10px;
     font-size: 5rem;
-    opacity: 0.1;
+    color: var(--secondary-color);
+    opacity: 0.5;
     font-family: serif;
+}
+
+/* Light Mode specific text adjustments */
+.text-light {
+    color: var(--text-main) !important;
+}
+
+.text-info {
+    color: var(--primary-dark) !important;
+}
+
+.opacity-75 {
+    opacity: 0.85 !important;
+}
+
+.border-light {
+    border-color: rgba(0, 119, 182, 0.2) !important;
 }
