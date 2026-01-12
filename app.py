@@ -41,41 +41,84 @@ def predict_input(single_input):
 import requests
 import json
 
-def generate_health_advice(data, prediction_result):
+import base64
+
+def determine_specialist(data, prediction):
+    """Determines the most relevant specialist based on patient risk factors."""
+    if data['heart_disease']:
+        return "Cardiologist"
+    elif prediction == "Likely" or data['hypertension']:
+        return "Neurologist"
+    elif data['avg_glucose_level'] > 140 or "Diabetes" in data['other_conditions']:
+        return "Endocrinologist"
+    else:
+        return "General Practitioner"
+
+def generate_health_advice(data, prediction_result, medical_file=None):
     if not GEMINI_API_KEY:
         return "AI Health Report unavailable. Please configure the API Key."
     
     try:
-        # Construct detailed medical prompt (Softened for API Safety)
+        # Construct detailed medical prompt
         prompt_text = f"""
-        Act as a health guide.
+        Act as a senior health consultant (Dr. NeuroGuard).
         Patient Data: 
-        - Age: {data['age']}
+        - Age: {data['age']}, Gender: {data['gender']}
         - BMI: {data['bmi']}
         - Glucose: {data['avg_glucose_level']}
         - Hypertension: {'Yes' if data['hypertension'] else 'No'}
         - Heart Disease: {'Yes' if data['heart_disease'] else 'No'}
         - Smoking: {data['smoking_status']}
+        - Other Conditions: {data.get('other_conditions', 'None')}
         
         Prediction: The patient is {prediction_result} to have a stroke.
         
-        Task: Provide a structured wellness report in valid HTML format (no markdown).
-        Structure:
-        1. <b>Analysis:</b> Explain risk factors.
-        2. <b>Key Indicators:</b> List 3 things to watch.
-        3. <b>Lifestyle Suggestions:</b> 3 positive habits to adopt.
-        4. <b>Consultation:</b> Suggest seeing a specialist if needed.
+        Task: Provide a structured wellness report in valid HTML format.
+        If a medical image is attached, analyze it for visible anomalies related to their details.
         
-        Keep it professional and helpful.
+        Structure:
+        1. <b>Analysis:</b> Contextualized risk assessment (mention File Analysis if applicable).
+        2. <b>Key Indicators:</b> 3 specific biomarkers to watch.
+        3. <b>Lifestyle Suggestions:</b> 3 actionable habits.
+        4. <b>Consultation:</b> Recommending {determine_specialist(data, prediction_result)}.
+        
+        Keep it professional, empathetic, and concise.
         """
+
+        parts = [{"text": prompt_text}]
+
+        # Handle Image Logic (Gemini Vision)
+        if medical_file and medical_file.filename:
+            # Check if image
+            if medical_file.filename.lower().endswith(('.png', '.jpg', '.jpeg')):
+                try:
+                    # Reset file pointer to beginning before reading
+                    medical_file.seek(0)
+                    image_data = medical_file.read()
+                    encoded_image = base64.b64encode(image_data).decode('utf-8')
+                    
+                    # Determine correct MIME type
+                    mime_type = "image/png" if medical_file.filename.lower().endswith('.png') else "image/jpeg"
+                    
+                    parts.append({
+                        "inline_data": {
+                            "mime_type": mime_type, 
+                            "data": encoded_image
+                        }
+                    })
+                    print(f"Image attached to AI Prompt ({mime_type}).")
+                except Exception as e:
+                    print(f"Error processing image for AI: {e}")
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GEMINI_API_KEY}"
         headers = {'Content-Type': 'application/json'}
         payload = {
             "contents": [{
-                "parts": [{"text": prompt_text}]
+                "parts": parts
             }]
         }
+
+        response = requests.post(url, headers=headers, json=payload, timeout=10)
 
         if response.status_code == 200:
             result = response.json()
@@ -83,7 +126,13 @@ def generate_health_advice(data, prediction_result):
         else:
             print(f"Gemini API Error: {response.status_code} - {response.text}")
             return get_fallback_advice(data, prediction_result)
-            
+
+    except requests.exceptions.Timeout:
+        print("AI Request Timed Out.")
+        return get_fallback_advice(data, prediction_result)
+    except requests.exceptions.RequestException as e:
+        print(f"AI Request Failed: {e}")
+        return get_fallback_advice(data, prediction_result)
     except Exception as e:
         import traceback
         traceback.print_exc()
@@ -91,39 +140,54 @@ def generate_health_advice(data, prediction_result):
         return get_fallback_advice(data, prediction_result)
 
 def get_fallback_advice(data, prediction):
-    """Provides professional static advice if AI service is offline."""
-    if prediction == "Likely":
+    """Provides dynamic, logic-based advice when AI is unavailable."""
+    
+    # 1. Analyze Specific Risk Factors
+    risks = []
+    if data['hypertension']: risks.append("Hypertension")
+    if data['heart_disease']: risks.append("Heart Disease")
+    if data['bmi'] >= 30: risks.append(f"Obesity (BMI {data['bmi']})")
+    elif data['bmi'] >= 25: risks.append(f"Overweight (BMI {data['bmi']})")
+    if data['smoking_status'] in ['smokes', 'formerly smoked']: risks.append("Smoking History")
+    if data['avg_glucose_level'] > 140: risks.append("High Glucose")
+
+    risk_text = ", ".join(risks) if risks else "No major specific risk factors detected."
+    
+    # 2. Generate Advice based on specific conditions
+    if prediction == "Likely" or len(risks) >= 2:
+        # High Risk Profile (Either ML predicted it OR multiple risk factors exist)
         return f"""
-        <b>Analysis:</b> High risk factors detected (Age: {data['age']}, BMI: {data['bmi']}).<br>
+        <b>Analysis:</b> Clinical profile indicates specific areas of concern: {risk_text}.<br>
         <b>Key Indicators:</b>
         <ul>
-            <li>Monitor blood pressure daily.</li>
-            <li>Watch for sudden numbness or confusion.</li>
-            <li>Check glucose levels regularly.</li>
+            <li><b>Blood Pressure:</b> {'Requires immediate attention' if data['hypertension'] else 'Monitor regularly'}.</li>
+            <li><b>BMI Status:</b> {f'Your BMI ({data["bmi"]}) requires management' if data['bmi'] > 25 else 'Within healthy range'}.</li>
+            <li><b>Heart Health:</b> {'Consult a cardiologist' if data['heart_disease'] else 'Standard screening recommended'}.</li>
         </ul>
         <b>Lifestyle Suggestions:</b>
         <ul>
-            <li>Adopt a low-sodium, heart-healthy diet immediately.</li>
-            <li>Engage in moderate physical activity (30 mins/day).</li>
-            <li>Quit smoking if applicable to reduce vascular stress.</li>
+            <li>Strictly limit sodium intake to lower blood pressure.</li>
+            <li>Prioritize 150 minutes of moderate aerobic activity per week.</li>
+            <li>Aim for a balanced diet rich in potassium and fiber.</li>
         </ul>
-        <b>Consultation:</b> Please schedule an appointment with a Neurologist urgently.
+        <b>Consultation:</b> <b>Highly Recommended:</b> Please visit a Neurologist or Cardiologist soon.
         """
     else:
+        # Lower Risk Profile
         return f"""
-        <b>Analysis:</b> Your profile suggests a low risk of stroke at this time.<br>
+        <b>Analysis:</b> Your overall stroke risk appears low, but attention is needed for: {risk_text}.<br>
         <b>Key Indicators:</b>
         <ul>
-            <li>Maintain your current healthy BMI ({data['bmi']}).</li>
-            <li>Continue monitoring yearly health stats.</li>
+            <li><b>Weight Management:</b> {f'Aim to lower BMI from {data["bmi"]}' if data['bmi'] > 25 else 'Maintain your healthy weight'}.</li>
+            <li><b>Vitals:</b> Keep tracking blood pressure and glucose yearly.</li>
         </ul>
         <b>Lifestyle Suggestions:</b>
         <ul>
-            <li>Keep a balanced diet rich in vegetables.</li>
-            <li>Stay hydrated and maintain regular sleep.</li>
-            <li>Limit stress where possible.</li>
+            <li>Maintain a consistent sleep schedule (7-8 hours).</li>
+            <li>Stay hydrated and limit processed foods.</li>
+            <li>Manage stress through mindfulness or hobbies.</li>
         </ul>
-        <b>Consultation:</b> Routine check-ups with your General Practitioner are recommended.
+        <b>Consultation:</b> Routine check-ups with your General Practitioner are sufficient.
         """
 
 def save_to_database(data, prediction, advice):
@@ -156,7 +220,7 @@ def save_to_database(data, prediction, advice):
 def index():
     if request.method == "POST":
         # Get form data
-        patient_name = request.form["name"]  # Get Name
+        patient_name = request.form["name"]
         gender = request.form["gender"].lower()
         age = int(request.form["age"])
         hypertension = int(request.form["hypertension"])
@@ -167,6 +231,12 @@ def index():
         avg_glucose_level = float(request.form["avg_glucose_level"])
         bmi = float(request.form["bmi"])
         smoking_status = request.form["smoking_status"].lower()
+        
+        # New: Get Lists and Files
+        other_conditions = request.form.getlist('conditions') # List of strings
+        medical_file = request.files.get('medical_file')
+        
+        file_attached = "Yes" if medical_file and medical_file.filename else "No"
 
         # Map work type
         work_type_mapping = {
@@ -177,7 +247,7 @@ def index():
         }
 
         single_input = {
-            "name": patient_name, # Store Name
+            "name": patient_name,
             "gender": gender,
             "age": age,
             "hypertension": hypertension,
@@ -188,19 +258,24 @@ def index():
             "avg_glucose_level": avg_glucose_level,
             "bmi": bmi,
             "smoking_status": smoking_status,
+            "other_conditions": ", ".join(other_conditions) if other_conditions else "None", 
+            "file_attached": file_attached
         }
 
         # Predict
         prediction = predict_input(single_input)
         result = "Likely" if prediction[0] == 1 else "Not Likely"
         
-        # Generate AI Advice
-        ai_advice = generate_health_advice(single_input, result)
+        # Determine Specialist
+        specialist = determine_specialist(single_input, result)
+
+        # Generate AI Advice (Pass file object)
+        ai_advice = generate_health_advice(single_input, result, medical_file)
         
         # Save to Database
         save_to_database(single_input, result, ai_advice)
         
-        return render_template("result.html", result=result, data=single_input, advice=ai_advice)
+        return render_template("result.html", result=result, data=single_input, advice=ai_advice, specialist=specialist)
 
     return render_template("index.html")
 

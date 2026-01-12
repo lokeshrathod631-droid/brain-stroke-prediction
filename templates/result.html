@@ -43,16 +43,72 @@
             </div>
 
             <div class="row align-items-center">
-                <!-- Left: Chart -->
+                <!-- Left: Chart & Clinical Data -->
                 <div class="col-lg-5 mb-4 mb-lg-0">
                     <div class="text-center mb-3">
-                        <h5 class="text-secondary">Patient Biomarker Analysis</h5>
+                        <h5 class="text-secondary fw-bold">Biomarker Analysis</h5>
                     </div>
-                    <!-- Passing data via attributes for Chart.js -->
-                    <canvas id="healthChart" style="max-height: 350px;" data-age="{{ data.age }}"
-                        data-bmi="{{ data.bmi }}" data-glucose="{{ data.avg_glucose_level }}"
-                        data-hypertension="{{ data.hypertension }}" data-heart="{{ data.heart_disease }}"
-                        data-smoking="{{ data.smoking_status }}" data-work="{{ data.work_type }}"></canvas>
+
+                    <!-- Chart -->
+                    <div class="mb-4">
+                        <canvas id="healthChart" style="max-height: 250px;" data-age="{{ data.age }}"
+                            data-bmi="{{ data.bmi }}" data-glucose="{{ data.avg_glucose_level }}"
+                            data-hypertension="{{ data.hypertension }}" data-heart="{{ data.heart_disease }}"
+                            data-smoking="{{ data.smoking_status }}" data-work="{{ data.work_type }}"></canvas>
+                    </div>
+
+                    <!-- Clinical Table (New) -->
+                    <div class="clinical-table-box bg-white p-3 rounded border">
+                        <h6 class="text-primary border-bottom pb-2 mb-2"><i
+                                class="fas fa-notes-medical me-2"></i>Clinical Vitals</h6>
+                        <table class="table table-sm table-borderless small mb-0">
+                            <thead>
+                                <tr class="text-muted">
+                                    <th>Metric</th>
+                                    <th>Your Value</th>
+                                    <th>Ref. Range</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>BMI</td>
+                                    <td class="fw-bold {% if data.bmi > 25 %}text-danger{% endif %}">{{
+                                        "%.1f"|format(data.bmi) }}</td>
+                                    <td>18.5 - 24.9</td>
+                                </tr>
+                                <tr>
+                                    <td>Glucose</td>
+                                    <td class="fw-bold {% if data.avg_glucose_level > 140 %}text-danger{% endif %}">{{
+                                        data.avg_glucose_level }}</td>
+                                    <td>70 - 140</td>
+                                </tr>
+                                <tr>
+                                    <td>Blood Pressure</td>
+                                    <td><span
+                                            class="badge {% if data.hypertension %}bg-danger{% else %}bg-success{% endif %}">{%
+                                            if data.hypertension %}High{% else %}Normal{% endif %}</span></td>
+                                    <td>Normal</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Other Conditions Display -->
+                    <div class="mt-3 p-3 bg-light rounded border">
+                        <h6 class="text-muted small fw-bold mb-1">Reported Conditions:</h6>
+                        <p class="mb-0 text-dark fw-bold">
+                            {% if data.hypertension %}Hypertension, {% endif %}
+                            {% if data.heart_disease %}Heart Disease, {% endif %}
+                            {{ data.other_conditions }}
+                        </p>
+                    </div>
+
+                    {% if data.file_attached == 'Yes' %}
+                    <div class="mt-2 text-center">
+                        <span class="badge bg-secondary"><i class="fas fa-paperclip me-1"></i>Previous Reports
+                            Attached</span>
+                    </div>
+                    {% endif %}
                 </div>
 
                 <!-- Right: AI Advice -->
@@ -63,6 +119,23 @@
                         <div class="report-content" style="color: #333; line-height: 1.6;">
                             <!-- AI Content Injected Here -->
                             {{ advice|safe }}
+                        </div>
+                    </div>
+
+                    <!-- Print-Only Signature Section -->
+                    <div class="d-none d-print-block mt-5 pt-5">
+                        <div class="row">
+                            <div class="col-6">
+                                <p class="mb-1"><strong>Date:</strong> <span id="printDate"></span></p>
+                            </div>
+                            <div class="col-6 text-end">
+                                <div class="border-bottom border-dark border-2 d-inline-block w-75 mb-1"></div>
+                                <p class="small">Authored Physician Signature</p>
+                            </div>
+                        </div>
+                        <div class="text-center mt-4 small text-muted">
+                            <p>This report is generated by NeuroGuard AI as a decision support tool. Not a final
+                                diagnosis.</p>
                         </div>
                     </div>
 
@@ -93,23 +166,27 @@
 
     <!-- Hidden Map Container (Opens in new tab, but logic is here) -->
     <script>
-        function findDoctor() {
+        function findDoctor(specialist) {
+            const query = specialist ? specialist + "s near me" : "General Physicians near me";
             if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(showPosition, showError);
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => showPosition(pos, query),
+                    () => showError(query)
+                );
             } else {
                 alert("Geolocation is not supported by this browser.");
-                window.open("https://www.google.com/maps/search/neurologists+near+me", "_blank");
+                window.open(`https://www.google.com/maps/search/${query}`, "_blank");
             }
         }
 
-        function showPosition(position) {
+        function showPosition(position, query) {
             const lat = position.coords.latitude;
             const lon = position.coords.longitude;
-            window.open(`https://www.google.com/maps/search/neurologists+gov+hospital/@${lat},${lon},13z`, "_blank");
+            window.open(`https://www.google.com/maps/search/${query}/@${lat},${lon},13z`, "_blank");
         }
 
-        function showError(error) {
-            window.open("https://www.google.com/maps/search/neurologists+near+me", "_blank");
+        function showError(query) {
+            window.open(`https://www.google.com/maps/search/${query}`, "_blank");
         }
     </script>
 
@@ -117,6 +194,11 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            // Set Date for Print View
+            const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+            const dateEl = document.getElementById('printDate');
+            if (dateEl) dateEl.innerText = today;
+
             const canvas = document.getElementById('healthChart');
             const data = canvas.dataset;
             const ctx = canvas.getContext('2d');
@@ -139,19 +221,19 @@
                         label: 'Patient Profile',
                         data: [userAge, userBMI, userGlucose / 2.5, hypertension * 50, heartDisease * 50, smokingScore, stressScore],
                         fill: true,
-                        backgroundColor: 'rgba(0, 180, 216, 0.25)', // Cyan tint
-                        borderColor: '#00B4D8',
-                        pointBackgroundColor: '#00B4D8',
+                        backgroundColor: 'rgba(211, 47, 47, 0.25)', // Red tint (Risk)
+                        borderColor: '#d32f2f', // Red border
+                        pointBackgroundColor: '#d32f2f',
                         pointBorderColor: '#fff',
                         pointHoverBackgroundColor: '#fff',
-                        pointHoverBorderColor: '#00B4D8'
+                        pointHoverBorderColor: '#d32f2f'
                     }, {
                         label: 'Healthy Baseline',
                         data: [60, 25, 140 / 2.5, 0, 0, 0, 15],
                         fill: true,
-                        backgroundColor: 'rgba(0, 204, 102, 0.1)', // Green tint
-                        borderColor: '#00CC66',
-                        pointBackgroundColor: '#00CC66',
+                        backgroundColor: 'rgba(76, 175, 80, 0.1)', // Green tint (Safe)
+                        borderColor: '#4caf50', // Green border
+                        pointBackgroundColor: '#4caf50',
                         pointBorderColor: '#fff'
                     }]
                 },
