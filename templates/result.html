@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Result</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .result-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-top: 20px;
+        }
+
+        .result-text {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .likely {
+            color: #ff6b6b;
+            text-shadow: 0 0 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .not-likely {
+            color: #4cd137;
+            text-shadow: 0 0 15px rgba(76, 209, 55, 0.4);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="glass-container text-center" style="max-width: 600px;">
+        <h2 class="mb-4">Analysis Result</h2>
+
+        <p class="text-light opacity-75">Based on the parameters provided, the AI model has generated the following
+            assessment:</p>
+
+        <div class="result-card">
+            <h4 class="text-light mb-3">Stroke Risk Prediction</h4>
+            <div class="result-text {{ 'likely' if result == 'Likely' else 'not-likely' }}">
+                {{ result }}
+            </div>
+        </div>
+
+        <div class="mt-5">
+            <a href="/" class="btn btn-primary px-5">Analyze Another Patient</a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
