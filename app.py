@@ -46,9 +46,9 @@ def generate_health_advice(data, prediction_result):
         return "AI Health Report unavailable. Please configure the API Key."
     
     try:
-        # Construct detailed medical prompt
+        # Construct detailed medical prompt (Softened for API Safety)
         prompt_text = f"""
-        Act as a senior neurologist (Dr. NeuroGuard).
+        Act as a health guide.
         Patient Data: 
         - Age: {data['age']}
         - BMI: {data['bmi']}
@@ -59,14 +59,14 @@ def generate_health_advice(data, prediction_result):
         
         Prediction: The patient is {prediction_result} to have a stroke.
         
-        Task: Provide a structured medical report in valid HTML format (no markdown, just tags like <b>, <ul>, <li>, <p>).
+        Task: Provide a structured wellness report in valid HTML format (no markdown).
         Structure:
-        1. <b>Risk Analysis:</b> Explain why (based on their data).
-        2. <b>Symptoms to Watch:</b> List 3 key warning signs.
-        3. <b>Immediate Actions/Cure:</b> 3 lifestyle changes or treatments.
-        4. <b>Recommended Specialist:</b> Which doctor to see (likely Neurologist).
+        1. <b>Analysis:</b> Explain risk factors.
+        2. <b>Key Indicators:</b> List 3 things to watch.
+        3. <b>Lifestyle Suggestions:</b> 3 positive habits to adopt.
+        4. <b>Consultation:</b> Suggest seeing a specialist if needed.
         
-        Keep it professional, empathetic, but concise.
+        Keep it professional and helpful.
         """
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GEMINI_API_KEY}"
@@ -77,18 +77,54 @@ def generate_health_advice(data, prediction_result):
             }]
         }
 
-        response = requests.post(url, headers=headers, json=payload)
-        
         if response.status_code == 200:
             result = response.json()
             return result['candidates'][0]['content']['parts'][0]['text']
         else:
-            print(f"Gemini API Error: {response.text}")
-            return "AI Advice strictly unavailable due to connection issues."
+            print(f"Gemini API Error: {response.status_code} - {response.text}")
+            return get_fallback_advice(data, prediction_result)
             
     except Exception as e:
-        print(f"AI Error: {e}")
-        return "AI Service is temporarily busy. Please focus on standard medical advice."
+        import traceback
+        traceback.print_exc()
+        print(f"AI Critical Error: {e}")
+        return get_fallback_advice(data, prediction_result)
+
+def get_fallback_advice(data, prediction):
+    """Provides professional static advice if AI service is offline."""
+    if prediction == "Likely":
+        return f"""
+        <b>Analysis:</b> High risk factors detected (Age: {data['age']}, BMI: {data['bmi']}).<br>
+        <b>Key Indicators:</b>
+        <ul>
+            <li>Monitor blood pressure daily.</li>
+            <li>Watch for sudden numbness or confusion.</li>
+            <li>Check glucose levels regularly.</li>
+        </ul>
+        <b>Lifestyle Suggestions:</b>
+        <ul>
+            <li>Adopt a low-sodium, heart-healthy diet immediately.</li>
+            <li>Engage in moderate physical activity (30 mins/day).</li>
+            <li>Quit smoking if applicable to reduce vascular stress.</li>
+        </ul>
+        <b>Consultation:</b> Please schedule an appointment with a Neurologist urgently.
+        """
+    else:
+        return f"""
+        <b>Analysis:</b> Your profile suggests a low risk of stroke at this time.<br>
+        <b>Key Indicators:</b>
+        <ul>
+            <li>Maintain your current healthy BMI ({data['bmi']}).</li>
+            <li>Continue monitoring yearly health stats.</li>
+        </ul>
+        <b>Lifestyle Suggestions:</b>
+        <ul>
+            <li>Keep a balanced diet rich in vegetables.</li>
+            <li>Stay hydrated and maintain regular sleep.</li>
+            <li>Limit stress where possible.</li>
+        </ul>
+        <b>Consultation:</b> Routine check-ups with your General Practitioner are recommended.
+        """
 
 def save_to_database(data, prediction, advice):
     if not supabase:
@@ -97,6 +133,7 @@ def save_to_database(data, prediction, advice):
     try:
         # Prepare data for insertion (match columns to schema)
         db_data = {
+            "name": data.get('name', 'Anonymous'),
             "gender": data['gender'],
             "age": data['age'],
             "hypertension": data['hypertension'],
@@ -119,6 +156,7 @@ def save_to_database(data, prediction, advice):
 def index():
     if request.method == "POST":
         # Get form data
+        patient_name = request.form["name"]  # Get Name
         gender = request.form["gender"].lower()
         age = int(request.form["age"])
         hypertension = int(request.form["hypertension"])
@@ -139,6 +177,7 @@ def index():
         }
 
         single_input = {
+            "name": patient_name, # Store Name
             "gender": gender,
             "age": age,
             "hypertension": hypertension,
