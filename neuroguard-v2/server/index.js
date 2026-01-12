@@ -54,12 +54,20 @@ app.get('/', (req, res) => {
     res.send('NeuroGuard v2 API is Running');
 });
 
+// Helper: Sanitize Input
+function sanitizeInput(str) {
+    if (typeof str !== 'string') return str;
+    // Remove control characters, newlines, and potential HTML/Script injection
+    return str.replace(/[\r\n<>{}]/g, "").trim();
+}
+
 app.post('/api/assess', upload.single('medical_file'), async (req, res) => {
+    let file = null;
     try {
         const data = req.body;
-        const file = req.file;
+        file = req.file;
 
-        console.log("Received Assessment Request:", data.name);
+        console.log("Received Assessment Request:", sanitizeInput(data.name));
 
         // 1. Get Prediction from Python Microservice
         // Validate numeric inputs
@@ -72,29 +80,26 @@ app.post('/api/assess', upload.single('medical_file'), async (req, res) => {
         }
 
         const modelInput = {
-            name: data.name,
-            gender: data.gender,
+            name: sanitizeInput(data.name),
+            gender: sanitizeInput(data.gender),
             age: age,
             hypertension: parseInt(data.hypertension || 0),
             heart_disease: parseInt(data.heart_disease || 0),
-            ever_married: data.ever_married || "No",
-            work_type: data.work_type || "Private",
-            Residence_type: data.residence_type || "Urban",
+            ever_married: sanitizeInput(data.ever_married || "No"),
+            work_type: sanitizeInput(data.work_type || "Private"),
+            Residence_type: sanitizeInput(data.residence_type || "Urban"),
             avg_glucose_level: avgGlucose,
             bmi: isNaN(bmi) ? 0 : bmi,
-            smoking_status: data.smoking_status,
-            other_conditions: data.conditions
+            smoking_status: sanitizeInput(data.smoking_status),
+            other_conditions: sanitizeInput(data.conditions || "")
         };
-
-        // Note: Python side expects specific keys. We ensure they match.
-        // work_type mapping might be needed if frontend values differ from model values.
 
         let prediction = "Unknown";
         let predictionResult = 0;
 
         try {
             const mlResponse = await axios.post(ML_SERVICE_URL, modelInput, {
-                timeout: 30000 // 30 second timeout
+                timeout: 30000
             });
             prediction = mlResponse.data.prediction;
             predictionResult = mlResponse.data.raw_result;
@@ -109,9 +114,9 @@ app.post('/api/assess', upload.single('medical_file'), async (req, res) => {
 
         let prompt = `
         Act as Dr. NeuroGuard.
-        Patient: ${data.name}, ${data.age} yrs, ${data.gender}.
-        BMI: ${data.bmi}, Glucose: ${data.avg_glucose_level}.
-        History: ${data.conditions}.
+        Patient: ${modelInput.name}, ${modelInput.age} yrs, ${modelInput.gender}.
+        BMI: ${modelInput.bmi}, Glucose: ${modelInput.avg_glucose_level}.
+        History: ${modelInput.other_conditions}.
         Stroke Risk Prediction: ${prediction}.
         
         Provide a concise medical wellness report in HTML format.
@@ -121,21 +126,17 @@ app.post('/api/assess', upload.single('medical_file'), async (req, res) => {
         const parts = [prompt];
 
         if (file) {
-            // Determine mime type roughly
             const mimeType = file.mimetype;
-            if (mimeType.startsWith('image/')) {
+            if (mimeType.startsWith('image/') || mimeType === 'application/pdf') {
+                // Note: Gemini API PDF support depends on specific method/beta, sticking to image logic for now or raw data
+                // For this implementation we treat it as inline data part
                 parts.push(fileToGenerativePart(file.path, mimeType));
-                console.log("Image attached to AI prompt");
+                console.log("File attached to AI prompt");
             }
         }
 
         const result = await model.generateContent(parts);
         const responseText = result.response.text();
-
-        // Cleanup uploaded file
-        if (file) {
-            fs.unlinkSync(file.path);
-        }
 
         res.json({
             prediction,
@@ -146,6 +147,18 @@ app.post('/api/assess', upload.single('medical_file'), async (req, res) => {
     } catch (error) {
         console.error("Server Error:", error);
         res.status(500).json({ error: "Internal Server Error" });
+    } finally {
+        // Cleanup uploaded file in all cases (Success or Error)
+        if (file && file.path) {
+            try {
+                if (fs.existsSync(file.path)) {
+                    fs.unlinkSync(file.path);
+                    console.log("Cleanup: Deleted temporary file.");
+                }
+            } catch (cleanupError) {
+                console.error("Cleanup Error: Failed to delete file:", cleanupError);
+            }
+        }
     }
 });
 

@@ -167,26 +167,28 @@
     <!-- Hidden Map Container (Opens in new tab, but logic is here) -->
     <script>
         function findDoctor(specialist) {
-            const query = specialist ? specialist + "s near me" : "General Physicians near me";
+            const rawQuery = specialist ? specialist + "s near me" : "General Physicians near me";
+            const encodedQuery = encodeURIComponent(rawQuery);
+
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
-                    (pos) => showPosition(pos, query),
-                    () => showError(query)
+                    (pos) => showPosition(pos, encodedQuery),
+                    () => showError(encodedQuery)
                 );
             } else {
                 alert("Geolocation is not supported by this browser.");
-                window.open(`https://www.google.com/maps/search/${query}`, "_blank");
+                window.open(`https://www.google.com/maps/search/${encodedQuery}`, "_blank");
             }
         }
 
-        function showPosition(position, query) {
+        function showPosition(position, encodedQuery) {
             const lat = position.coords.latitude;
             const lon = position.coords.longitude;
-            window.open(`https://www.google.com/maps/search/${query}/@${lat},${lon},13z`, "_blank");
+            window.open(`https://www.google.com/maps/search/${encodedQuery}/@${lat},${lon},13z`, "_blank");
         }
 
-        function showError(query) {
-            window.open(`https://www.google.com/maps/search/${query}`, "_blank");
+        function showError(encodedQuery) {
+            window.open(`https://www.google.com/maps/search/${encodedQuery}`, "_blank");
         }
     </script>
 

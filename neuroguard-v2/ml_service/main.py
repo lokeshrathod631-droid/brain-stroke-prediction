@@ -21,20 +21,42 @@ except Exception as e:
     stroke_model = None
 
 def predict_input(single_input):
+    # 1. Validate Model Integrity
     if not stroke_model:
-        return None
+        raise ValueError("Model not loaded")
         
-    required_keys = ["encoded_cols", "numeric_cols", "preprocessor", "model"]
-    if not all(key in stroke_model for key in required_keys):
-        raise ValueError("Model is missing required components")
+    required_model_keys = ["encoded_cols", "numeric_cols", "preprocessor", "model"]
+    if not all(key in stroke_model for key in required_model_keys):
+        missing = [k for k in required_model_keys if k not in stroke_model]
+        raise ValueError(f"Model is missing required components: {missing}")
 
-    input_df = pd.DataFrame([single_input])
-    encoded_cols, numeric_cols = stroke_model["encoded_cols"], stroke_model["numeric_cols"]
-    preprocessor = stroke_model["preprocessor"]
-    input_df[encoded_cols] = preprocessor.transform(input_df)
-    X = input_df[numeric_cols + encoded_cols]
-    prediction = stroke_model['model'].predict(X)
-    return prediction[0]
+    encoded_cols = stroke_model["encoded_cols"]
+    numeric_cols = stroke_model["numeric_cols"]
+
+    # 2. Validate Input Data
+    # Ensure all expected columns are present in the input
+    # Note: encoded_cols here refers to the categorical features names in the raw input
+    required_input_cols = encoded_cols + numeric_cols
+    missing_cols = [col for col in required_input_cols if col not in single_input]
+    
+    if missing_cols:
+        # Optional: Attempt to fill with defaults or fail
+        raise ValueError(f"Input is missing required columns: {missing_cols}")
+
+    try:
+        input_df = pd.DataFrame([single_input])
+        preprocessor = stroke_model["preprocessor"]
+        
+        # 3. Predict with Error Handling
+        input_df[encoded_cols] = preprocessor.transform(input_df)
+        X = input_df[numeric_cols + encoded_cols]
+        prediction = stroke_model['model'].predict(X)
+        return prediction[0]
+
+    except KeyError as e:
+        raise ValueError(f"Data processing error (KeyError): {str(e)}")
+    except Exception as e:
+        raise ValueError(f"Prediction execution failed: {str(e)}")
 
 @app.route('/predict', methods=['POST'])
 def predict():
